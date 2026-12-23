@@ -1,6 +1,7 @@
-import type { WhisperDevice, WorkerOutMessage } from '../types'
+import type { LoadProgress, WhisperDevice, WorkerOutMessage } from '../types'
 
 type ResultPayload = Extract<WorkerOutMessage, { type: 'result' }>
+type ProgressHandler = (progress: LoadProgress) => void
 
 export class WhisperClient {
   private worker: Worker
@@ -25,9 +26,15 @@ export class WhisperClient {
     })
   }
 
-  load(onProgress?: (message: string) => void): Promise<WhisperDevice> {
+  load(onProgress?: ProgressHandler): Promise<WhisperDevice> {
     const progressListener = (event: MessageEvent<WorkerOutMessage>) => {
-      if (event.data.type === 'progress') onProgress?.(event.data.message)
+      if (event.data.type === 'progress') {
+        onProgress?.({
+          message: event.data.message,
+          loaded: event.data.loaded,
+          total: event.data.total,
+        })
+      }
     }
     this.worker.addEventListener('message', progressListener)
     this.worker.postMessage({ type: 'load' })
@@ -38,11 +45,17 @@ export class WhisperClient {
 
   transcribe(
     audio: Float32Array,
-    onProgress?: (message: string) => void,
+    onProgress?: ProgressHandler,
   ): Promise<ResultPayload> {
     return new Promise((resolve, reject) => {
       const onMessage = (event: MessageEvent<WorkerOutMessage>) => {
-        if (event.data.type === 'progress') onProgress?.(event.data.message)
+        if (event.data.type === 'progress') {
+          onProgress?.({
+            message: event.data.message,
+            loaded: event.data.loaded,
+            total: event.data.total,
+          })
+        }
         if (event.data.type === 'result') {
           this.worker.removeEventListener('message', onMessage)
           resolve(event.data)

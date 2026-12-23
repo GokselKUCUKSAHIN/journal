@@ -75,6 +75,23 @@ button:disabled {
   margin-bottom: 16px;
 }
 
+.load-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.bar {
+  height: 8px;
+  border: 1px solid #c8c8c2;
+  background: #f4f4f1;
+}
+
+.bar span {
+  display: block;
+  height: 100%;
+  background: #1f4d3a;
+}
+
 .export-row {
   display: grid;
   gap: 10px;

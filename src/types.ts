@@ -22,8 +22,14 @@ export type WorkerInMessage =
   | { type: 'load' }
   | { type: 'transcribe'; audio: Float32Array }
 
+export type LoadProgress = {
+  message: string
+  loaded: number
+  total: number
+}
+
 export type WorkerOutMessage =
-  | { type: 'progress'; message: string }
+  | { type: 'progress'; message: string; loaded: number; total: number }
   | { type: 'ready'; device: WhisperDevice; model: string }
   | {
       type: 'result'

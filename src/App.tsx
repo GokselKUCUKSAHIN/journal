@@ -14,7 +14,7 @@ import {
   openJournalDb,
 } from './lib/sqlite'
 import { WhisperClient } from './lib/whisper'
-import type { DayCount, Entry } from './types'
+import type { DayCount, Entry, LoadProgress } from './types'
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
 
@@ -50,6 +50,7 @@ export default function App() {
   const [rangeStart, setRangeStart] = useState(() => toDateKey(new Date()))
   const [rangeEnd, setRangeEnd] = useState(() => toDateKey(new Date()))
   const [exportFormat, setExportFormat] = useState<'txt' | 'md'>('txt')
+  const [loadProgress, setLoadProgress] = useState<LoadProgress | null>(null)
   const recorderRef = useRef<SessionRecorder | null>(null)
   const whisperRef = useRef<WhisperClient | null>(null)
 
@@ -81,9 +82,17 @@ export default function App() {
   async function ensureWhisper(): Promise<WhisperClient> {
     if (!whisperRef.current) {
       whisperRef.current = new WhisperClient()
-      setStatus('Whisper modeli yükleniyor…')
-      const device = await whisperRef.current.load(setStatus)
-      setStatus(`Whisper hazır (${device}).`)
+      setStatus('Model yükleniyor…')
+      setLoadProgress({ message: 'Model yükleniyor…', loaded: 0, total: 0 })
+      try {
+        const device = await whisperRef.current.load((progress) => {
+          setLoadProgress(progress)
+          setStatus(progress.message)
+        })
+        setStatus(`Whisper hazır (${device}).`)
+      } finally {
+        setLoadProgress(null)
+      }
     }
     return whisperRef.current
   }
@@ -118,7 +127,9 @@ export default function App() {
 
       const audio = await decodeToWhisperAudio(blob)
       const whisper = await ensureWhisper()
-      const result = await whisper.transcribe(audio, setStatus)
+      const result = await whisper.transcribe(audio, (progress) => {
+        setStatus(progress.message)
+      })
       const raw = result.text
       const entry: Entry = {
         id,
@@ -208,7 +219,33 @@ export default function App() {
         >
           {recording ? 'Kaydı durdur' : 'Kaydı başlat'}
         </button>
-        <p className="status">{status}</p>
+        {loadProgress ? (
+          <div className="load-progress">
+            <p className="status">
+              {loadProgress.total > 0
+                ? `Model yükleniyor ${loadProgress.loaded}/${loadProgress.total}`
+                : 'Model yükleniyor…'}
+            </p>
+            <div
+              className="bar"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={Math.max(loadProgress.total, 1)}
+              aria-valuenow={loadProgress.loaded}
+            >
+              <span
+                style={{
+                  width:
+                    loadProgress.total > 0
+                      ? `${(loadProgress.loaded / loadProgress.total) * 100}%`
+                      : '0%',
+                }}
+              />
+            </div>
+          </div>
+        ) : (
+          <p className="status">{status}</p>
+        )}
         {error ? <p className="error">{error}</p> : null}
       </section>
 

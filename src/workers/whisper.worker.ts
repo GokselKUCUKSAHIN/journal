@@ -15,9 +15,40 @@ type Transcriber = (
 
 let transcriber: Transcriber | null = null
 let device: WhisperDevice = 'wasm'
+const seenFiles = new Set<string>()
+const doneFiles = new Set<string>()
 
 function post(message: WorkerOutMessage) {
   self.postMessage(message)
+}
+
+function resetFileProgress() {
+  seenFiles.clear()
+  doneFiles.clear()
+}
+
+function reportFileProgress(item: { status?: string; file?: string }) {
+  if (!item.file) return
+  if (
+    item.status === 'initiate' ||
+    item.status === 'download' ||
+    item.status === 'progress' ||
+    item.status === 'done'
+  ) {
+    seenFiles.add(item.file)
+  }
+  if (item.status === 'done') {
+    doneFiles.add(item.file)
+  }
+  const total = seenFiles.size
+  const loaded = doneFiles.size
+  if (total === 0) return
+  post({
+    type: 'progress',
+    message: `Model yükleniyor ${loaded}/${total}`,
+    loaded,
+    total,
+  })
 }
 
 async function loadModel(): Promise<void> {
@@ -29,41 +60,31 @@ async function loadModel(): Promise<void> {
   const gpuAvailable = 'gpu' in navigator
   if (gpuAvailable) {
     try {
-      post({ type: 'progress', message: 'Whisper base WebGPU ile yükleniyor…' })
+      resetFileProgress()
+      post({ type: 'progress', message: 'Model yükleniyor 0/0', loaded: 0, total: 0 })
       transcriber = (await pipeline('automatic-speech-recognition', MODEL, {
         device: 'webgpu',
-        progress_callback: (item: { status?: string; file?: string; progress?: number }) => {
-          if (item.status === 'progress' && item.file) {
-            post({
-              type: 'progress',
-              message: `${item.file} ${Math.round(item.progress ?? 0)}%`,
-            })
-          }
-        },
+        progress_callback: reportFileProgress,
       })) as unknown as Transcriber
       device = 'webgpu'
       post({ type: 'ready', device, model: MODEL })
       return
-    } catch (error) {
+    } catch {
       post({
         type: 'progress',
-        message: `WebGPU açılamadı, WASM deneniyor: ${String(error)}`,
+        message: 'Model yükleniyor 0/0',
+        loaded: 0,
+        total: 0,
       })
     }
   }
 
-  post({ type: 'progress', message: 'Whisper base WASM ile yükleniyor…' })
+  resetFileProgress()
+  post({ type: 'progress', message: 'Model yükleniyor 0/0', loaded: 0, total: 0 })
   transcriber = (await pipeline('automatic-speech-recognition', MODEL, {
     device: 'wasm',
     dtype: 'q8',
-    progress_callback: (item: { status?: string; file?: string; progress?: number }) => {
-      if (item.status === 'progress' && item.file) {
-        post({
-          type: 'progress',
-          message: `${item.file} ${Math.round(item.progress ?? 0)}%`,
-        })
-      }
-    },
+    progress_callback: reportFileProgress,
   })) as unknown as Transcriber
   device = 'wasm'
   post({ type: 'ready', device, model: MODEL })
@@ -79,7 +100,12 @@ self.onmessage = async (event: MessageEvent<WorkerInMessage>) => {
     if (event.data.type === 'transcribe') {
       await loadModel()
       if (!transcriber) throw new Error('Whisper modeli yüklenemedi')
-      post({ type: 'progress', message: 'Konuşma metne çevriliyor…' })
+      post({
+        type: 'progress',
+        message: 'Konuşma metne çevriliyor…',
+        loaded: 0,
+        total: 0,
+      })
       const output = await transcriber(event.data.audio, {
         language: 'turkish',
         task: 'transcribe',
