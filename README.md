@@ -10,7 +10,7 @@ Tamamen statik, backend’siz uygulama.
 
 - Arayüz: React + Vite + TypeScript; sade, minimal, responsive
 - Motor: Transformers.js, WebGPU yoksa WebAssembly
-- Model: `onnx-community/whisper-base`
+- Model: `onnx-community/whisper-small`
 - Kayıt: MediaRecorder, saklanan format WebM/Opus
 - Ham transkript: olduğu gibi saklanır; journal üretimi yok
 - Ses: IndexedDB; SQLite yalnızca `audio_path` tutar
@@ -33,7 +33,7 @@ npm run dev
 
 Tarayıcıda `http://localhost:5173` adresini Chrome ile açın. Mikrofon izni isteyecektir.
 
-İlk kayıtta Whisper base modeli Hugging Face’ten iner. İndirme sırasında **Model yükleniyor X/Y** ilerleme çubuğu görünür. Sonraki kayıtlarda model önbellekten gelir.
+İlk kayıtta Whisper small modeli Hugging Face’ten iner. İndirme sırasında **Model yükleniyor X/Y** ilerleme çubuğu görünür. Sonraki kayıtlarda model önbellekten gelir.
 
 Üretim derlemesi:
 

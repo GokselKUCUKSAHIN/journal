@@ -55,8 +55,9 @@ Transformers.js birincil motordur.
 
 - Chrome’da WebGPU varsa GPU kullanılır
 - WebGPU yoksa aynı kütüphane WebAssembly’ye düşer
-- Varsayılan model: çok dilli `onnx-community/whisper-base`
-- İsteğe bağlı daha doğru model: `onnx-community/whisper-small` (WebGPU varken)
+- Varsayılan model: çok dilli `onnx-community/whisper-small`
+- WebGPU: `fp16`; WebAssembly yedek: `q8`
+- Daha büyük `medium` / `large-v3-turbo` tarayıcı indirmesi ve WASM yedek için ağır kalır
 - Dil: Türkçe (`language: "turkish"`)
 
 `whisper.cpp` WASM portu tarayıcı içi yedek motordur.
@@ -67,6 +68,8 @@ Yayımlanmış ölçümler (M1 Pro, Chrome 157, 34,36 sn ses; EarScribe, 17 Kas�
 | --- | --- | --- |
 | base | 8,1 sn | 3,3 sn |
 | small | 28,1 sn | 6,0 sn |
+
+Varsayılan artık `small`. WebGPU yolu `fp16` kullanır; WASM yedek `q8` kalır.
 
 ## Akış
 

@@ -14,6 +14,7 @@ import {
   openJournalDb,
 } from './lib/sqlite'
 import { WhisperClient } from './lib/whisper'
+import { WHISPER_MODEL } from './lib/whisperModel'
 import type { DayCount, Entry, LoadProgress } from './types'
 
 const WEEKDAYS = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
@@ -140,7 +141,7 @@ export default function App() {
         audioMime: mimeType,
         rawTranscript: raw,
         journalMarkdown: '',
-        model: 'onnx-community/whisper-base',
+        model: WHISPER_MODEL,
         language: 'turkish',
       }
       await insertEntry(entry)

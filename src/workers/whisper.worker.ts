@@ -1,9 +1,10 @@
 /// <reference lib="webworker" />
 
-import { pipeline } from '@huggingface/transformers'
+import { ModelRegistry, pipeline } from '@huggingface/transformers'
+import { WHISPER_MODEL } from '../lib/whisperModel'
 import type { WhisperDevice, WorkerInMessage, WorkerOutMessage } from '../types'
 
-const MODEL = 'onnx-community/whisper-base'
+const MODEL = WHISPER_MODEL
 
 type Transcriber = (
   audio: Float32Array,
@@ -17,6 +18,7 @@ let transcriber: Transcriber | null = null
 let device: WhisperDevice = 'wasm'
 const seenFiles = new Set<string>()
 const doneFiles = new Set<string>()
+let expectedTotal = 0
 
 function post(message: WorkerOutMessage) {
   self.postMessage(message)
@@ -25,6 +27,22 @@ function post(message: WorkerOutMessage) {
 function resetFileProgress() {
   seenFiles.clear()
   doneFiles.clear()
+  expectedTotal = 0
+}
+
+function reportLoadProgress() {
+  const total = Math.max(seenFiles.size, expectedTotal)
+  const loaded = doneFiles.size
+  if (total === 0) {
+    post({ type: 'progress', message: 'Model yükleniyor…', loaded: 0, total: 0 })
+    return
+  }
+  post({
+    type: 'progress',
+    message: `Model yükleniyor ${loaded}/${total}`,
+    loaded,
+    total,
+  })
 }
 
 function reportFileProgress(item: { status?: string; file?: string }) {
@@ -40,15 +58,26 @@ function reportFileProgress(item: { status?: string; file?: string }) {
   if (item.status === 'done') {
     doneFiles.add(item.file)
   }
-  const total = seenFiles.size
-  const loaded = doneFiles.size
-  if (total === 0) return
-  post({
-    type: 'progress',
-    message: `Model yükleniyor ${loaded}/${total}`,
-    loaded,
-    total,
-  })
+  reportLoadProgress()
+}
+
+async function prepareFileProgress(
+  nextDevice: WhisperDevice,
+  dtype: 'fp16' | 'q8',
+): Promise<void> {
+  resetFileProgress()
+  try {
+    const files = await ModelRegistry.get_pipeline_files(
+      'automatic-speech-recognition',
+      MODEL,
+      { device: nextDevice, dtype },
+    )
+    expectedTotal = files.length
+    for (const file of files) seenFiles.add(file)
+  } catch {
+    expectedTotal = 0
+  }
+  reportLoadProgress()
 }
 
 async function loadModel(): Promise<void> {
@@ -60,27 +89,21 @@ async function loadModel(): Promise<void> {
   const gpuAvailable = 'gpu' in navigator
   if (gpuAvailable) {
     try {
-      resetFileProgress()
-      post({ type: 'progress', message: 'Model yükleniyor 0/0', loaded: 0, total: 0 })
+      await prepareFileProgress('webgpu', 'fp16')
       transcriber = (await pipeline('automatic-speech-recognition', MODEL, {
         device: 'webgpu',
+        dtype: 'fp16',
         progress_callback: reportFileProgress,
       })) as unknown as Transcriber
       device = 'webgpu'
       post({ type: 'ready', device, model: MODEL })
       return
     } catch {
-      post({
-        type: 'progress',
-        message: 'Model yükleniyor 0/0',
-        loaded: 0,
-        total: 0,
-      })
+      transcriber = null
     }
   }
 
-  resetFileProgress()
-  post({ type: 'progress', message: 'Model yükleniyor 0/0', loaded: 0, total: 0 })
+  await prepareFileProgress('wasm', 'q8')
   transcriber = (await pipeline('automatic-speech-recognition', MODEL, {
     device: 'wasm',
     dtype: 'q8',
