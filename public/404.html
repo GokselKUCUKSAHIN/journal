@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sesli Günlük</title>
+    <script>
+      // GitHub Pages serves this file for unknown paths.
+      // Send the visitor back to the SPA and keep the original URL.
+      sessionStorage.setItem(
+        'spa-redirect',
+        location.pathname + location.search + location.hash,
+      )
+      var segments = location.pathname.split('/').filter(Boolean)
+      var base = segments.length > 0 ? '/' + segments[0] + '/' : '/'
+      location.replace(base)
+    </script>
+  </head>
+  <body></body>
+</html>

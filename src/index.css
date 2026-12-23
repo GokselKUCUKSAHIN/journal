@@ -1,0 +1,190 @@
+:root {
+  color: #1b1b1b;
+  background: #f4f4f1;
+  font-family: "Segoe UI", system-ui, sans-serif;
+  line-height: 1.45;
+  font-weight: 400;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+button {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #c8c8c2;
+  background: #fff;
+  color: inherit;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.app {
+  width: min(1080px, calc(100% - 24px));
+  margin: 0 auto;
+  padding: 20px 0 40px;
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: flex-start;
+  margin-bottom: 16px;
+}
+
+.top h1,
+.panel h2,
+.calendar-head h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.top p,
+.muted,
+.deferred,
+.status {
+  margin: 4px 0 0;
+  color: #555;
+}
+
+.deferred {
+  font-size: 0.9rem;
+}
+
+.panel {
+  background: #fff;
+  border: 1px solid #dddcd6;
+  padding: 16px;
+}
+
+.record-panel {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.record {
+  width: 100%;
+  background: #1f4d3a;
+  color: #fff;
+  border-color: #1f4d3a;
+  font-size: 1.05rem;
+}
+
+.record.stop {
+  background: #7a2e2e;
+  border-color: #7a2e2e;
+}
+
+.layout {
+  display: grid;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.raw,
+.journal {
+  margin: 12px 0 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font: inherit;
+  min-height: 120px;
+}
+
+.calendar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.weekdays,
+.calendar {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+}
+
+.weekdays {
+  margin-bottom: 6px;
+  color: #666;
+  font-size: 0.85rem;
+  text-align: center;
+}
+
+.day,
+.empty {
+  min-height: 52px;
+}
+
+.day {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+}
+
+.day small {
+  color: #1f4d3a;
+}
+
+.day.selected {
+  border-color: #1f4d3a;
+  background: #eef5f1;
+}
+
+.entry-list {
+  list-style: none;
+  margin: 12px 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+
+.entry-list li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 8px;
+}
+
+.entry {
+  text-align: left;
+  display: grid;
+  gap: 4px;
+}
+
+.entry span {
+  color: #444;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.entry-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.error {
+  color: #7a2e2e;
+  margin: 0;
+}
+
+@media (min-width: 800px) {
+  .layout {
+    grid-template-columns: 1fr 1fr;
+  }
+}
