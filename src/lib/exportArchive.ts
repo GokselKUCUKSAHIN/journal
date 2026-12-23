@@ -11,17 +11,16 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export function downloadJournal(entry: Entry) {
+export function downloadTranscript(entry: Entry) {
   downloadBlob(
-    new Blob([entry.journalMarkdown], { type: 'text/markdown;charset=utf-8' }),
-    `${entry.date}_${entry.id}.md`,
+    new Blob([entry.rawTranscript], { type: 'text/plain;charset=utf-8' }),
+    `${entry.date}_${entry.id}.txt`,
   )
 }
 
 export async function downloadEntryZip(entry: Entry) {
   const zip = new JSZip()
   zip.file('transcript.txt', entry.rawTranscript)
-  zip.file('journal.md', entry.journalMarkdown)
   const audio = await loadAudio(entry.audioPath)
   if (audio) {
     zip.file(`${entry.id}.webm`, audio)

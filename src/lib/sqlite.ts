@@ -106,6 +106,15 @@ export function listEntriesByDate(date: string): Entry[] {
   ).map(rowToEntry)
 }
 
+export function listEntriesByDateRange(startDate: string, endDate: string): Entry[] {
+  return queryAll(
+    `SELECT * FROM entries
+     WHERE date >= ? AND date <= ?
+     ORDER BY date ASC, created_at ASC`,
+    [startDate, endDate],
+  ).map(rowToEntry)
+}
+
 export function countEntriesByMonth(year: number, month: number): DayCount[] {
   const prefix = `${year}-${String(month).padStart(2, '0')}`
   return queryAll(

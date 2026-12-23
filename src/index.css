@@ -68,10 +68,39 @@ button:disabled {
   padding: 16px;
 }
 
-.record-panel {
+.record-panel,
+.export-panel {
   display: grid;
   gap: 8px;
   margin-bottom: 16px;
+}
+
+.export-row {
+  display: grid;
+  gap: 10px;
+}
+
+.export-row label {
+  display: grid;
+  gap: 4px;
+  color: #444;
+  font-size: 0.92rem;
+}
+
+.export-row input,
+.export-row select {
+  font: inherit;
+  min-height: 44px;
+  padding: 0 10px;
+  border: 1px solid #c8c8c2;
+  background: #fff;
+}
+
+@media (min-width: 800px) {
+  .export-row {
+    grid-template-columns: 1fr 1fr 120px auto;
+    align-items: end;
+  }
 }
 
 .record {

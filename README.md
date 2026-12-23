@@ -1,6 +1,6 @@
 # Sesli Günlük
 
-Tarayıcıda çalışan sesli günlük. Konuşma kaydedilir, Whisper ile ham metne çevrilir, ham metinden adım adım journal üretilir.
+Tarayıcıda çalışan sesli günlük. Konuşma kaydedilir, Whisper ile ham metne çevrilir ve ham transkript olduğu gibi saklanır.
 
 Mimari kararlar: [ARCHITECTURE.md](ARCHITECTURE.md)
 
@@ -12,11 +12,11 @@ Tamamen statik, backend’siz uygulama.
 - Motor: Transformers.js, WebGPU yoksa WebAssembly
 - Model: `onnx-community/whisper-base`
 - Kayıt: MediaRecorder, saklanan format WebM/Opus
-- Journal: tarayıcıda üretilir; ham transkript olduğu gibi saklanır
+- Ham transkript: olduğu gibi saklanır; journal üretimi yok
 - Ses: IndexedDB; SQLite yalnızca `audio_path` tutar
-- SQLite (`sql.js`): metadata, ham transkript, journal, ses yolu
-- Takvim: güne göre kayıtlar
-- Paylaşım: Markdown ve ZIP dışa aktarma
+- SQLite (`sql.js`): metadata, ham transkript, ses yolu
+- Takvim: güne tıklayınca o günün ham transkriptleri
+- Paylaşım: tek kayıt TXT/ZIP ve tarih aralığı TXT/Markdown dışa aktarma
 
 ## Çalıştırma
 
@@ -54,9 +54,9 @@ Yerel önizlemede Pages çıktısını görmek için `http://localhost:4173/jour
 
 1. **Kaydı başlat** ile konuşun.
 2. **Kaydı durdur** deyin.
-3. Uygulama sesi IndexedDB’ye yazar, ham metni olduğu gibi saklar, journal üretir.
-4. Takvimden güne tıklayınca o günün journal’ları listelenir.
-5. **MD** veya **ZIP** ile dışa aktarın.
+3. Uygulama sesi IndexedDB’ye yazar ve ham metni olduğu gibi saklar.
+4. Takvimden güne tıklayınca o günün ham transkriptleri listelenir.
+5. Tek kayıt için **TXT** veya **ZIP**, aralık için başlangıç/bitiş tarihi seçip **Transkriptleri indir**.
 
 ## GitHub Pages
 

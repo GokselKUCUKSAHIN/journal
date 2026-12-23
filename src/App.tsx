@@ -1,15 +1,16 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { saveAudio } from './lib/audioStore'
 import { decodeToWhisperAudio } from './lib/decodeAudio'
-import { downloadEntryZip, downloadJournal } from './lib/exportArchive'
+import { downloadEntryZip, downloadTranscript } from './lib/exportArchive'
+import { downloadDateRange } from './lib/exportDateRange'
 import { audioPathFor, createEntryId, toDateKey } from './lib/ids'
-import { buildJournalMarkdown } from './lib/journal'
 import { SessionRecorder } from './lib/recorder'
 import {
   countEntriesByMonth,
   insertEntry,
   listEntries,
   listEntriesByDate,
+  listEntriesByDateRange,
   openJournalDb,
 } from './lib/sqlite'
 import { WhisperClient } from './lib/whisper'
@@ -40,13 +41,15 @@ export default function App() {
   const [recording, setRecording] = useState(false)
   const [busy, setBusy] = useState(false)
   const [rawTranscript, setRawTranscript] = useState('')
-  const [journalMarkdown, setJournalMarkdown] = useState('')
   const [entries, setEntries] = useState<Entry[]>([])
   const [dayEntries, setDayEntries] = useState<Entry[]>([])
   const [counts, setCounts] = useState<DayCount[]>([])
   const [year, setYear] = useState(() => new Date().getFullYear())
   const [month, setMonth] = useState(() => new Date().getMonth() + 1)
   const [selectedDate, setSelectedDate] = useState(() => toDateKey(new Date()))
+  const [rangeStart, setRangeStart] = useState(() => toDateKey(new Date()))
+  const [rangeEnd, setRangeEnd] = useState(() => toDateKey(new Date()))
+  const [exportFormat, setExportFormat] = useState<'txt' | 'md'>('txt')
   const recorderRef = useRef<SessionRecorder | null>(null)
   const whisperRef = useRef<WhisperClient | null>(null)
 
@@ -117,7 +120,6 @@ export default function App() {
       const whisper = await ensureWhisper()
       const result = await whisper.transcribe(audio, setStatus)
       const raw = result.text
-      const journal = buildJournalMarkdown(raw, createdAt, result.chunks)
       const entry: Entry = {
         id,
         createdAt: createdAt.toISOString(),
@@ -126,16 +128,15 @@ export default function App() {
         audioPath,
         audioMime: mimeType,
         rawTranscript: raw,
-        journalMarkdown: journal,
+        journalMarkdown: '',
         model: 'onnx-community/whisper-base',
         language: 'turkish',
       }
       await insertEntry(entry)
       setRawTranscript(raw)
-      setJournalMarkdown(journal)
       setSelectedDate(entry.date)
       await refresh(entry.date)
-      setStatus('Kayıt, ham metin ve journal saklandı.')
+      setStatus('Kayıt ve ham transkript saklandı.')
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
       setStatus('İşlem tamamlanamadı')
@@ -154,12 +155,33 @@ export default function App() {
     setSelectedDate(nextDate)
     setCounts(countEntriesByMonth(nextYear, nextMonth))
     setDayEntries(listEntriesByDate(nextDate))
+    setRawTranscript('')
   }
 
   function selectDay(day: number) {
     const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
     setSelectedDate(date)
-    setDayEntries(listEntriesByDate(date))
+    const nextEntries = listEntriesByDate(date)
+    setDayEntries(nextEntries)
+    setRawTranscript(nextEntries[0]?.rawTranscript ?? '')
+  }
+
+  function exportRange() {
+    setError('')
+    if (!rangeStart || !rangeEnd) {
+      setError('Başlangıç ve bitiş tarihi seçin')
+      return
+    }
+    if (rangeStart > rangeEnd) {
+      setError('Başlangıç tarihi bitiş tarihinden sonra olamaz')
+      return
+    }
+    const rangeEntries = listEntriesByDateRange(rangeStart, rangeEnd)
+    if (rangeEntries.length === 0) {
+      setError('Bu tarih aralığında transkript yok')
+      return
+    }
+    downloadDateRange(rangeEntries, rangeStart, rangeEnd, exportFormat)
   }
 
   const cells = buildCalendarCells(year, month)
@@ -169,7 +191,7 @@ export default function App() {
       <header className="top">
         <div>
           <h1>Sesli Günlük</h1>
-          <p>Faz 1 · tarayıcıda kayıt, ham metin ve journal</p>
+          <p>Faz 1 · tarayıcıda kayıt ve ham transkript</p>
         </div>
         <p className="deferred">Faz 2 senkron ertelendi</p>
       </header>
@@ -190,6 +212,41 @@ export default function App() {
         {error ? <p className="error">{error}</p> : null}
       </section>
 
+      <section className="panel export-panel">
+        <h2>Tarih aralığı dışa aktar</h2>
+        <div className="export-row">
+          <label>
+            Başlangıç
+            <input
+              type="date"
+              value={rangeStart}
+              onChange={(event) => setRangeStart(event.target.value)}
+            />
+          </label>
+          <label>
+            Bitiş
+            <input
+              type="date"
+              value={rangeEnd}
+              onChange={(event) => setRangeEnd(event.target.value)}
+            />
+          </label>
+          <label>
+            Format
+            <select
+              value={exportFormat}
+              onChange={(event) => setExportFormat(event.target.value as 'txt' | 'md')}
+            >
+              <option value="txt">TXT</option>
+              <option value="md">Markdown</option>
+            </select>
+          </label>
+          <button type="button" disabled={!ready} onClick={exportRange}>
+            Transkriptleri indir
+          </button>
+        </div>
+      </section>
+
       <div className="layout">
         <section className="panel">
           <h2>Ham transkripsiyon</h2>
@@ -197,49 +254,7 @@ export default function App() {
         </section>
 
         <section className="panel">
-          <h2>Journal</h2>
-          <pre className="journal">{journalMarkdown || 'Journal burada görünecek.'}</pre>
-        </section>
-      </div>
-
-      <div className="layout">
-        <section className="panel">
-          <div className="calendar-head">
-            <button type="button" onClick={() => changeMonth(-1)}>
-              Önceki
-            </button>
-            <h2>{monthLabel(year, month)}</h2>
-            <button type="button" onClick={() => changeMonth(1)}>
-              Sonraki
-            </button>
-          </div>
-          <div className="weekdays">
-            {WEEKDAYS.map((day) => (
-              <span key={day}>{day}</span>
-            ))}
-          </div>
-          <div className="calendar">
-            {cells.map((day, index) => {
-              if (!day) return <span key={`empty-${index}`} className="empty" />
-              const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-              const count = countMap.get(date) ?? 0
-              return (
-                <button
-                  key={date}
-                  type="button"
-                  className={date === selectedDate ? 'day selected' : 'day'}
-                  onClick={() => selectDay(day)}
-                >
-                  <span>{day}</span>
-                  {count > 0 ? <small>{count}</small> : null}
-                </button>
-              )
-            })}
-          </div>
-        </section>
-
-        <section className="panel">
-          <h2>{selectedDate} journal listesi</h2>
+          <h2>{selectedDate} ham transkriptleri</h2>
           {dayEntries.length === 0 ? (
             <p className="muted">Bu günde kayıt yok.</p>
           ) : (
@@ -249,10 +264,7 @@ export default function App() {
                   <button
                     type="button"
                     className="entry"
-                    onClick={() => {
-                      setRawTranscript(entry.rawTranscript)
-                      setJournalMarkdown(entry.journalMarkdown)
-                    }}
+                    onClick={() => setRawTranscript(entry.rawTranscript)}
                   >
                     <strong>
                       {new Date(entry.createdAt).toLocaleTimeString('tr-TR', {
@@ -260,11 +272,11 @@ export default function App() {
                         minute: '2-digit',
                       })}
                     </strong>
-                    <span>{entry.journalMarkdown.split('\n')[2] ?? 'Journal'}</span>
+                    <span>{entry.rawTranscript}</span>
                   </button>
                   <div className="entry-actions">
-                    <button type="button" onClick={() => downloadJournal(entry)}>
-                      MD
+                    <button type="button" onClick={() => downloadTranscript(entry)}>
+                      TXT
                     </button>
                     <button type="button" onClick={() => void downloadEntryZip(entry)}>
                       ZIP
@@ -277,6 +289,41 @@ export default function App() {
           <p className="muted">Toplam kayıt: {entries.length}</p>
         </section>
       </div>
+
+      <section className="panel">
+        <div className="calendar-head">
+          <button type="button" onClick={() => changeMonth(-1)}>
+            Önceki
+          </button>
+          <h2>{monthLabel(year, month)}</h2>
+          <button type="button" onClick={() => changeMonth(1)}>
+            Sonraki
+          </button>
+        </div>
+        <div className="weekdays">
+          {WEEKDAYS.map((day) => (
+            <span key={day}>{day}</span>
+          ))}
+        </div>
+        <div className="calendar">
+          {cells.map((day, index) => {
+            if (!day) return <span key={`empty-${index}`} className="empty" />
+            const date = `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`
+            const count = countMap.get(date) ?? 0
+            return (
+              <button
+                key={date}
+                type="button"
+                className={date === selectedDate ? 'day selected' : 'day'}
+                onClick={() => selectDay(day)}
+              >
+                <span>{day}</span>
+                {count > 0 ? <small>{count}</small> : null}
+              </button>
+            )
+          })}
+        </div>
+      </section>
     </div>
   )
 }
