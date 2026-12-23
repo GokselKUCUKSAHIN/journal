@@ -33,7 +33,7 @@ npm run dev
 
 Tarayıcıda `http://localhost:5173` adresini Chrome ile açın. Mikrofon izni isteyecektir.
 
-İlk kayıtta Whisper base modeli Hugging Face’ten iner. Sonraki kayıtlarda önbellekten gelir.
+İlk kayıtta Whisper base modeli Hugging Face’ten iner. İndirme sırasında **Model yükleniyor X/Y** ilerleme çubuğu görünür. Sonraki kayıtlarda model önbellekten gelir.
 
 Üretim derlemesi:
 
