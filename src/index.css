@@ -1,27 +1,57 @@
 :root {
-  color: #1b1b1b;
-  background: #f4f4f1;
+  color: #14202b;
   font-family: "Segoe UI", system-ui, sans-serif;
   line-height: 1.45;
   font-weight: 400;
+  --glass: rgba(255, 255, 255, 0.42);
+  --glass-strong: rgba(255, 255, 255, 0.58);
+  --glass-border: rgba(255, 255, 255, 0.62);
+  --glass-edge: rgba(255, 255, 255, 0.88);
+  --ink-muted: rgba(20, 32, 43, 0.68);
+  --accent: #1f6f8b;
+  --accent-soft: rgba(31, 111, 139, 0.18);
+  --danger: #9b3d4a;
+  --shadow: 0 18px 40px rgba(28, 52, 74, 0.16);
+  --inset: inset 0 1px 0 var(--glass-edge);
 }
 
 * {
   box-sizing: border-box;
 }
 
+html,
+body {
+  min-height: 100%;
+}
+
 body {
   margin: 0;
+  color: #14202b;
+  background:
+    radial-gradient(1200px 700px at 8% -10%, rgba(126, 196, 214, 0.55), transparent 58%),
+    radial-gradient(900px 620px at 100% 0%, rgba(186, 168, 232, 0.42), transparent 52%),
+    radial-gradient(800px 560px at 70% 110%, rgba(120, 176, 214, 0.38), transparent 55%),
+    linear-gradient(160deg, #d7e7f2 0%, #e7eef6 42%, #d9e4f0 100%);
+  background-attachment: fixed;
+}
+
+button,
+input,
+select {
+  font: inherit;
 }
 
 button {
-  font: inherit;
   min-height: 44px;
   padding: 0 14px;
-  border: 1px solid #c8c8c2;
-  background: #fff;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: var(--glass-strong);
   color: inherit;
   cursor: pointer;
+  box-shadow: var(--inset), 0 8px 18px rgba(28, 52, 74, 0.08);
+  backdrop-filter: blur(16px) saturate(1.35);
+  -webkit-backdrop-filter: blur(16px) saturate(1.35);
 }
 
 button:disabled {
@@ -41,6 +71,13 @@ button:disabled {
   gap: 12px;
   align-items: flex-start;
   margin-bottom: 16px;
+  padding: 16px 18px;
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
+  background: var(--glass);
+  box-shadow: var(--shadow), var(--inset);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
 }
 
 .top h1,
@@ -55,7 +92,7 @@ button:disabled {
 .deferred,
 .status {
   margin: 4px 0 0;
-  color: #555;
+  color: var(--ink-muted);
 }
 
 .deferred {
@@ -63,9 +100,13 @@ button:disabled {
 }
 
 .panel {
-  background: #fff;
-  border: 1px solid #dddcd6;
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  border-radius: 22px;
   padding: 16px;
+  box-shadow: var(--shadow), var(--inset);
+  backdrop-filter: blur(22px) saturate(1.4);
+  -webkit-backdrop-filter: blur(22px) saturate(1.4);
 }
 
 .record-panel,
@@ -82,14 +123,17 @@ button:disabled {
 
 .bar {
   height: 8px;
-  border: 1px solid #c8c8c2;
-  background: #f4f4f1;
+  overflow: hidden;
+  border: 1px solid var(--glass-border);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.35);
 }
 
 .bar span {
   display: block;
   height: 100%;
-  background: #1f4d3a;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #3d8eaa, #1f6f8b);
 }
 
 .export-row {
@@ -100,17 +144,21 @@ button:disabled {
 .export-row label {
   display: grid;
   gap: 4px;
-  color: #444;
+  color: var(--ink-muted);
   font-size: 0.92rem;
 }
 
 .export-row input,
 .export-row select {
-  font: inherit;
   min-height: 44px;
   padding: 0 10px;
-  border: 1px solid #c8c8c2;
-  background: #fff;
+  border: 1px solid var(--glass-border);
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.5);
+  color: inherit;
+  box-shadow: var(--inset);
+  backdrop-filter: blur(12px) saturate(1.25);
+  -webkit-backdrop-filter: blur(12px) saturate(1.25);
 }
 
 @media (min-width: 800px) {
@@ -122,15 +170,15 @@ button:disabled {
 
 .record {
   width: 100%;
-  background: #1f4d3a;
+  background: linear-gradient(180deg, rgba(61, 142, 170, 0.88), rgba(31, 111, 139, 0.92));
   color: #fff;
-  border-color: #1f4d3a;
+  border-color: rgba(255, 255, 255, 0.45);
   font-size: 1.05rem;
 }
 
 .record.stop {
-  background: #7a2e2e;
-  border-color: #7a2e2e;
+  background: linear-gradient(180deg, rgba(176, 78, 92, 0.9), rgba(155, 61, 74, 0.94));
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
 .layout {
@@ -165,7 +213,7 @@ button:disabled {
 
 .weekdays {
   margin-bottom: 6px;
-  color: #666;
+  color: var(--ink-muted);
   font-size: 0.85rem;
   text-align: center;
 }
@@ -181,15 +229,17 @@ button:disabled {
   align-items: center;
   justify-content: center;
   padding: 4px;
+  background: rgba(255, 255, 255, 0.34);
 }
 
 .day small {
-  color: #1f4d3a;
+  color: var(--accent);
 }
 
 .day.selected {
-  border-color: #1f4d3a;
-  background: #eef5f1;
+  border-color: rgba(31, 111, 139, 0.55);
+  background: var(--accent-soft);
+  box-shadow: var(--inset), 0 0 0 1px rgba(31, 111, 139, 0.18);
 }
 
 .entry-list {
@@ -213,7 +263,7 @@ button:disabled {
 }
 
 .entry span {
-  color: #444;
+  color: var(--ink-muted);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -225,12 +275,22 @@ button:disabled {
 }
 
 .error {
-  color: #7a2e2e;
+  color: var(--danger);
   margin: 0;
 }
 
 @media (min-width: 800px) {
   .layout {
     grid-template-columns: 1fr 1fr;
+  }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .panel,
+  .top,
+  button,
+  .export-row input,
+  .export-row select {
+    background: rgba(255, 255, 255, 0.86);
   }
 }
